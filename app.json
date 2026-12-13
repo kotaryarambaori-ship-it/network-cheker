@@ -15,7 +15,7 @@
       ]
     },
     "extra": {
-      "apiBaseUrl": "https://YOUR-RENDER-SERVICE.onrender.com"
+      "apiBaseUrl": "https://network-checker-api-x46u.onrender.com"
     }
   }
 }
