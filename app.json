@@ -12,7 +12,8 @@
         "android.permission.ACCESS_WIFI_STATE",
         "android.permission.READ_PHONE_STATE",
         "android.permission.INTERNET"
-      ]
+      ],
+      "versionCode": 1
     },
     "extra": {
       "apiBaseUrl": "https://network-checker-api-x46u.onrender.com"
