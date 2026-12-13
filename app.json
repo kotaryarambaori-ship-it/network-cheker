@@ -14,9 +14,6 @@
         "android.permission.INTERNET"
       ]
     },
-    "plugins": [
-      "react-native-device-info"
-    ],
     "extra": {
       "apiBaseUrl": "https://YOUR-RENDER-SERVICE.onrender.com"
     }
