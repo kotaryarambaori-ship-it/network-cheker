@@ -36,4 +36,23 @@ app.get("/api/tests",async(_req,res)=>{
   try{const q=await pool.query("SELECT id,carrier,network_type,ping_ms,download_mbps,upload_mbps,signal_dbm,created_at FROM network_tests ORDER BY created_at DESC LIMIT 50");res.json({ok:true,tests:q.rows});}
   catch(e){console.error(e);res.status(500).json({ok:false,error:"Could not load history"});}
 });
-app.listen(PORT,()=>console.log(`Network Checker API listening on ${PORT}`));
+async function start(){
+  if(pool){
+    try {
+      await pool.query(`CREATE TABLE IF NOT EXISTS network_tests (
+        id BIGSERIAL PRIMARY KEY,
+        carrier TEXT,
+        network_type TEXT,
+        ping_ms NUMERIC,
+        download_mbps NUMERIC,
+        upload_mbps NUMERIC,
+        signal_dbm NUMERIC,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`);
+      await pool.query("CREATE INDEX IF NOT EXISTS network_tests_created_at_idx ON network_tests(created_at DESC)");
+      console.log("PostgreSQL table is ready");
+    } catch(e) { console.error("Database initialization failed:",e.message); }
+  }
+  app.listen(PORT,()=>console.log(`Network Checker API listening on ${PORT}`));
+}
+start();
