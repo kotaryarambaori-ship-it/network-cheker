@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f"><title>Network Checker</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#13243a;--muted:#9aadc2;--green:#48e0a0;--line:#29415d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#17375a 0,transparent 35%),var(--bg);color:#f5f8fc;font:16px system-ui,Arial,sans-serif}
+main{width:min(920px,100%);margin:auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(25px,5vw,38px);margin:0;letter-spacing:.5px}.sub,.muted{color:var(--muted)}.sub{margin:7px 0 22px}
+.pill{border:1px solid var(--line);border-radius:30px;padding:9px 13px;color:var(--muted);font-size:13px}
+.hero{background:linear-gradient(135deg,#183653,#10243a);border:1px solid var(--line);border-radius:22px;padding:24px;margin:18px 0}
+.kicker{font-size:12px;letter-spacing:2px;color:var(--muted)}.status{font-size:clamp(24px,5vw,34px);font-weight:850;margin:9px 0;color:#ffd166}.status.ok{color:var(--green)}.status.bad{color:#ff8585}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;min-height:100px}
+.metric small{display:block;color:var(--muted)}.metric strong{display:block;font-size:22px;margin-top:9px;overflow-wrap:anywhere}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.btn{border:0;border-radius:13px;padding:15px 20px;font-weight:800;font-size:14px;min-height:48px;cursor:pointer}.primary{background:var(--green);color:#06111f}.secondary{background:#243b57;color:white}.btn:disabled{opacity:.6;cursor:wait}
+.note{font-size:12px;line-height:1.6;color:var(--muted);margin:18px 2px}.section{margin:30px 0 12px;font-size:17px}.history{padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:13px;margin:8px 0}.history small{display:block;color:var(--muted);margin-top:5px}
+@media(max-width:620px){main{padding:22px 14px 38px}.grid{grid-template-columns:repeat(2,1fr)}.metric strong{font-size:19px}}
+@media(max-width:360px){.grid{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<div class="top"><h1>NETWORK CHECKER</h1><span class="pill">LIVE INTERNET DIAGNOSTICS</span></div>
+<p class="sub">अपने इंटरनेट कनेक्शन की जाँच करें</p>
+<section class="hero"><div class="kicker">SERVER CONNECTION</div><div id="status" class="status">जाँच हो रही है…</div><div id="serverText" class="muted">आपके ऑनलाइन टेस्ट सर्वर से संपर्क किया जा रहा है।</div></section>
+<section class="grid">
+<div class="metric"><small>Internet / Server</small><strong id="internet">—</strong></div>
+<div class="metric"><small>Network type</small><strong id="network">Browser सीमित</strong></div>
+<div class="metric"><small>Operator / SIM</small><strong id="carrier">उपलब्ध नहीं</strong></div>
+<div class="metric"><small>Ping</small><strong id="ping">— ms</strong></div>
+<div class="metric"><small>Download</small><strong id="download">— Mbps</strong></div>
+<div class="metric"><small>Upload</small><strong id="upload">— Mbps</strong></div>
+</section>
+<div class="actions"><button class="btn primary" id="start">START NETWORK TEST</button><button class="btn secondary" id="refresh">REFRESH STATUS</button></div>
+<p class="note">ध्यान दें: Chrome वेबसाइट को SIM operator और cellular signal की सीधी जानकारी सामान्यतः नहीं देता। Operator और signal की विस्तृत जानकारी Android ऐप में भी फोन की अनुमति और डिवाइस सपोर्ट पर निर्भर करती है। Speed आपके फोन और इस Render सर्वर के बीच मापी जाती है; यह मोबाइल कंपनी का प्रमाणित speed test नहीं है।</p>
+<h2 class="section">हाल के टेस्ट (इस ब्राउज़र सत्र में)</h2><div id="history" class="muted">अभी कोई टेस्ट नहीं हुआ।</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let tests=[];
+async function check(){ $('status').className='status';$('status').textContent='जाँच हो रही है…';try{let t=performance.now();let r=await fetch('/api/health?ts='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('Server response '+r.status);await r.json();$('status').className='status ok';$('status').textContent='ONLINE';$('serverText').textContent='Network Checker सर्वर सही चल रहा है।';$('internet').textContent='Connected';$('network').textContent=navigator.connection?.effectiveType||'Browser सीमित';}catch(e){$('status').className='status bad';$('status').textContent='OFFLINE / ERROR';$('serverText').textContent='सर्वर से संपर्क नहीं हो पाया।';$('internet').textContent='Not connected';}}
+function history(){if(!tests.length){$('history').textContent='अभी कोई टेस्ट नहीं हुआ।';return;}$('history').innerHTML=tests.map(x=>'<div class="history"><b>'+x.down+' Mbps download · '+x.up+' Mbps upload</b><small>'+x.ping+' ms ping · '+x.time+'</small></div>').join('');}
+async function run(){let b=$('start');b.disabled=true;b.textContent='TEST चल रहा है…';$('ping').textContent='Testing';$('download').textContent='Testing';$('upload').textContent='Testing';try{
+let a=performance.now(),p=await fetch('/api/ping?ts='+Date.now(),{cache:'no-store'});if(!p.ok)throw Error('Ping failed');let ping=Math.round(performance.now()-a);$('ping').textContent=ping+' ms';
+let bytes=2*1024*1024;a=performance.now();let d=await fetch('/api/speed/download?bytes='+bytes+'&ts='+Date.now(),{cache:'no-store'});if(!d.ok)throw Error('Download failed');let blob=await d.blob();let down=+(blob.size*8/Math.max(performance.now()-a,1)*1000/1e6).toFixed(2);$('download').textContent=down+' Mbps';
+let payload=new Uint8Array(512*1024);a=performance.now();let u=await fetch('/api/speed/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:payload});if(!u.ok)throw Error('Upload failed');await u.json();let up=+(payload.byteLength*8/Math.max(performance.now()-a,1)*1000/1e6).toFixed(2);$('upload').textContent=up+' Mbps';
+tests.unshift({ping,down,up,time:new Date().toLocaleTimeString()});tests=tests.slice(0,8);history();check();
+}catch(e){$('serverText').textContent='टेस्ट पूरा नहीं हुआ: '+e.message;check();}finally{b.disabled=false;b.textContent='START NETWORK TEST';}}
+$('start').addEventListener('click',run);$('refresh').addEventListener('click',check);check();
+</script></body></html>
